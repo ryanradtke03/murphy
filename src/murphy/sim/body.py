@@ -7,6 +7,8 @@ BATTERY_EMPTY_V = 6.0
 BATTERY_FULL_V = 8.4
 SOLAR_POWER_W = 9.0  # made by the panels, only in sun
 POWER_USE_W = 5.0  # used by the electronics, all the time
+PHOTO_ENERGY_WH = 0.05
+THRUSTER_ENERGY_WH = 0.1  # one short burn
 
 SUN_TEMPERATURE_C = 40.0  # where it would settle if it stayed in sun
 SHADOW_TEMPERATURE_C = -20.0  # where it would settle if it stayed in shadow
@@ -20,6 +22,8 @@ class Body:
         self.battery_wh = BATTERY_CAPACITY_WH * battery_percent / 100
         self.temperature = temperature  # degrees C
         self.solar_power_w = 0.0  # what the panels are making right now
+        self.photos_taken = 0
+        self.thruster_burns = 0
 
     @property
     def battery_percent(self) -> float:
@@ -36,6 +40,17 @@ class Body:
         self.solar_power_w = SOLAR_POWER_W if in_sun else 0.0
         self._update_battery(seconds)
         self._update_temperature(seconds, in_sun)
+
+    def take_photo(self) -> None:
+        self.photos_taken += 1
+        self._use_energy(PHOTO_ENERGY_WH)
+
+    def fire_thruster(self) -> None:
+        self.thruster_burns += 1
+        self._use_energy(THRUSTER_ENERGY_WH)
+
+    def _use_energy(self, watt_hours: float) -> None:
+        self.battery_wh = max(self.battery_wh - watt_hours, 0.0)
 
     def _update_battery(self, seconds: int) -> None:
         net_power = self.solar_power_w - POWER_USE_W
