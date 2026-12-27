@@ -20,13 +20,13 @@ class SentCommand:
 
 
 class GroundStation:
-    def __init__(self, uplink: MemoryLink, downlink: MemoryLink) -> None:
+    def __init__(self, uplink: MemoryLink, downlink: MemoryLink, time: int = 0) -> None:
         self.telemetry: list[Telemetry] = []
         self.sent: dict[int, SentCommand] = {}  # by command ID
         self.replies: dict[int, Reply] = {}  # by command ID
         self._uplink = uplink
         self._downlink = downlink
-        self._time = 0
+        self._time = time
 
     def send(self, action: Action) -> int:
         """Send a command and return its ID. The reply shows up later in `replies`."""

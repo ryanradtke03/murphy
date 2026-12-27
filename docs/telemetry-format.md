@@ -30,7 +30,7 @@ A packet is thrown away, with no reply, if its checksum, satellite ID, type, len
 | Temperature B | int16 | 2 | hundredths of a degree C |
 | Mode | uint8 | 1 | 0 normal, 1 safe |
 
-Both sensors of each pair are sent, so the ground can see when they disagree. The satellite sends volts, and the ground works out battery %.
+Both sensors of each pair are sent, so the ground can see when they disagree. The satellite sends volts, and the ground works out battery %. A reading too big or too small for its field, which only a broken sensor gives, is sent as the closest number that fits.
 
 ## Command (12 bytes, up)
 

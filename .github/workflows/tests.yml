@@ -18,3 +18,7 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install --group dev
       - run: python -m pytest -v
+      - name: Fly 200 random missions
+        run: python -m murphy.engine.murphy --missions 200
+        env:
+          PYTHONPATH: src

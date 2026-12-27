@@ -23,6 +23,10 @@ LEAVE_SAFE_PERCENT = 30.0
 MAX_BATTERY_GAP_V = 0.1  # about 4% of charge
 MAX_TEMPERATURE_GAP_C = 3.0
 
+# The lowest and highest numbers the telemetry packet has room for.
+UINT16 = (0, 65_535)
+INT16 = (-32_768, 32_767)
+
 
 @dataclass(frozen=True)
 class Readings:
@@ -108,12 +112,11 @@ class Brain:
         report = Telemetry(
             sequence=self._sequence,
             time=time,
-            battery_a_mv=round(readings.battery_a_v * 1000),
-            battery_b_mv=round(readings.battery_b_v * 1000),
-            # In shadow, noise can dip below zero, which the packet can't hold.
-            solar_mw=max(0, round(readings.solar_w * 1000)),
-            temperature_a_centi_c=round(readings.temperature_a_c * 100),
-            temperature_b_centi_c=round(readings.temperature_b_c * 100),
+            battery_a_mv=_fit(readings.battery_a_v * 1000, UINT16),
+            battery_b_mv=_fit(readings.battery_b_v * 1000, UINT16),
+            solar_mw=_fit(readings.solar_w * 1000, UINT16),
+            temperature_a_centi_c=_fit(readings.temperature_a_c * 100, INT16),
+            temperature_b_centi_c=_fit(readings.temperature_b_c * 100, INT16),
             mode=self.mode,
         )
         self._sequence += 1
@@ -142,3 +145,9 @@ class Brain:
 
 def _battery_percent(volts: float) -> float:
     return 100 * (volts - BATTERY_EMPTY_V) / (BATTERY_FULL_V - BATTERY_EMPTY_V)
+
+
+def _fit(value: float, limits: tuple[int, int]) -> int:
+    """Round to a whole number the packet can hold. A broken sensor can read anything."""
+    lowest, highest = limits
+    return min(max(round(value), lowest), highest)
