@@ -6,15 +6,16 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "missions": "PYTHONPATH=../src python3 scripts/export_missions.py"
+    "missions": "PYTHONPATH=../src python3 scripts/export_missions.py",
+    "results": "PYTHONPATH=../src python3 scripts/export_results.py"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^6.0.0",
-    "@fontsource-variable/outfit": "^6.0.0",
+    "@fontsource/b612": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",

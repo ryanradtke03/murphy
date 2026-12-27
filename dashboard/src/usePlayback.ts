@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react'
 
-export const SPEEDS = [1, 10, 60, 300]
+export const SPEEDS = [1, 10, 60]
 
 export function usePlayback(openAt: number, start: number, end: number) {
   const [time, setTime] = useState(openAt)
   const [playing, setPlaying] = useState(
     () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
-  const [speed, setSpeed] = useState(60)
+  const [speed, setSpeed] = useState(10)
   const running = playing && time < end
 
   useEffect(() => {
@@ -40,3 +40,5 @@ export function usePlayback(openAt: number, start: number, end: number) {
     },
   }
 }
+
+export type Playback = ReturnType<typeof usePlayback>

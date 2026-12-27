@@ -1,6 +1,18 @@
 // Turns telemetry into alerts, using only what the ground was actually sent.
 
-import { SAFE, battery, batteryA, batteryB, temperatureA, temperatureB, type Telemetry } from './telemetry'
+import {
+  BATTERY_GAP_LIMIT_MV,
+  SAFE,
+  TEMPERATURE_GAP_LIMIT_C,
+  battery,
+  batteryA,
+  batteryB,
+  batteryGap,
+  temperatureA,
+  temperatureB,
+  temperatureGap,
+  type Telemetry,
+} from './telemetry'
 
 export type Level = 'info' | 'warning' | 'critical'
 
@@ -14,8 +26,6 @@ export interface Alert {
 // Each check has a second, easier level to clear it, so noise can't repeat an alert.
 const LOW_BATTERY = 20
 const RECOVERED_BATTERY = 30
-const BATTERY_GAP_MV = 100 // the same limits the satellite uses
-const TEMPERATURE_GAP_C = 3
 
 export function findAlerts(reports: Telemetry[]): Alert[] {
   const alerts: Alert[] = []
@@ -29,21 +39,19 @@ export function findAlerts(reports: Telemetry[]): Alert[] {
       alerts.push({ time: report.time, level, title, detail })
     const percent = `${battery(report).toFixed(0)}%`
 
-    const batteryGap = Math.abs(report.battery_a_mv - report.battery_b_mv)
-    if (!batteryFault && batteryGap > BATTERY_GAP_MV) {
+    if (!batteryFault && batteryGap(report) > BATTERY_GAP_LIMIT_MV) {
       batteryFault = true
       const [a, b] = [batteryA(report).toFixed(0), batteryB(report).toFixed(0)]
       add('warning', 'Battery sensors disagree', `A reads ${a}% and B reads ${b}%, so one of them is wrong.`)
-    } else if (batteryGap < BATTERY_GAP_MV / 2) {
+    } else if (batteryGap(report) < BATTERY_GAP_LIMIT_MV / 2) {
       batteryFault = false
     }
 
-    const temperatureGap = Math.abs(temperatureA(report) - temperatureB(report))
-    if (!temperatureFault && temperatureGap > TEMPERATURE_GAP_C) {
+    if (!temperatureFault && temperatureGap(report) > TEMPERATURE_GAP_LIMIT_C) {
       temperatureFault = true
       const [a, b] = [temperatureA(report).toFixed(1), temperatureB(report).toFixed(1)]
       add('warning', 'Temperature sensors disagree', `A reads ${a}°C and B reads ${b}°C, so one of them is wrong.`)
-    } else if (temperatureGap < TEMPERATURE_GAP_C / 2) {
+    } else if (temperatureGap(report) < TEMPERATURE_GAP_LIMIT_C / 2) {
       temperatureFault = false
     }
 

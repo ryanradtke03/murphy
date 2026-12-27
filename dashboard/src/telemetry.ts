@@ -15,6 +15,10 @@ export interface Telemetry {
 }
 
 export const ORBIT_SECONDS = 90 * 60
+export const SUN_SECONDS = 55 * 60 // sunlight comes first in every orbit, then shadow
+export const BATTERY_GAP_LIMIT_MV = 100 // the same limits the satellite uses
+export const TEMPERATURE_GAP_LIMIT_C = 3
+export const SILENT_AFTER = 3 // seconds without a report before saying so
 
 const BATTERY_EMPTY_MV = 6000
 const BATTERY_FULL_MV = 8400
@@ -32,8 +36,8 @@ export const solarWatts = (report: Telemetry) => report.solar_mw / 1000
 export const temperatureA = (report: Telemetry) => report.temperature_a_centi_c / 100
 export const temperatureB = (report: Telemetry) => report.temperature_b_centi_c / 100
 
-/** The satellite never says "I'm in sunlight", but its solar panels give it away. */
-export const inSun = (report: Telemetry) => solarWatts(report) > 1
+export const batteryGap = (report: Telemetry) => Math.abs(report.battery_a_mv - report.battery_b_mv)
+export const temperatureGap = (report: Telemetry) => Math.abs(temperatureA(report) - temperatureB(report))
 
 /** Position of the newest report the ground had at this second, or -1 before the first. */
 export function latestAt(reports: Telemetry[], time: number): number {
@@ -52,3 +56,6 @@ export function clock(seconds: number): string {
   const s = Math.floor(seconds)
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`
 }
+
+/** Minutes and seconds, for a countdown. */
+export const shortClock = (seconds: number) => clock(seconds).slice(3)
