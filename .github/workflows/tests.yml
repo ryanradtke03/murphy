@@ -22,3 +22,7 @@ jobs:
         run: python -m murphy.engine.murphy --missions 200
         env:
           PYTHONPATH: src
+      - name: Fly 50 missions in Docker
+        run: |
+          docker build -t murphy .
+          docker run --rm murphy --missions 50

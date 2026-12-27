@@ -5,10 +5,12 @@ Add --only forgets-ids to try one bug, or --missions 200 for a quicker, weaker c
 """
 
 import argparse
+import os
 import zlib
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, replace
-from typing import Any, Optional
+from multiprocessing import Pool
+from typing import Any, Iterator, Optional
 from unittest.mock import patch
 
 from murphy.engine.murphy import fly
@@ -24,8 +26,9 @@ _init, _tick, _decide = Brain.__init__, Brain.tick, Brain._decide
 _check, _update_mode = Brain._check, Brain._update_mode
 
 
-def _init_with_empty_storage(self, saved_answers):
-    _init(self, {})
+def _init_without_saved_ids(self, storage):
+    _init(self, storage)
+    self._saved_answers = {}
 
 
 def _decide_but_save_later(self, command):
@@ -89,7 +92,7 @@ class PlantedBug:
 
 BUGS = [
     PlantedBug("forgets-ids", "Command IDs are lost in a reboot",
-               ((Brain, "__init__", _init_with_empty_storage),)),
+               ((Brain, "__init__", _init_without_saved_ids),)),
     PlantedBug("saves-late", "The command ID is saved a second after running it, not before",
                ((Brain, "_decide", _decide_but_save_later),
                 (Brain, "tick", _tick_that_saves_last_second))),
@@ -112,22 +115,39 @@ BUGS = [
 ]
 
 
-def fly_with_bug(bug: PlantedBug, seed: int) -> Optional[Violation]:
+BUGS_BY_NAME = {bug.name: bug for bug in BUGS}
+
+
+@contextmanager
+def installed(bug: PlantedBug) -> Iterator[None]:
+    """The flight software has the bug inside this block, and is itself again after it."""
     with ExitStack() as stack:
         for where, attribute, broken in bug.changes:
             stack.enter_context(patch.object(where, attribute, broken))
+        yield
+
+
+def fly_with_bug(bug: PlantedBug, seed: int) -> Optional[Violation]:
+    with installed(bug):
         return fly(make_plan(seed))
 
 
-def hunt(bug: PlantedBug, missions: int) -> Optional[tuple[int, Violation]]:
-    """Return the first mission that catches the bug, or None if they all miss it.
+def _catch(job: tuple[str, int]) -> Optional[tuple[int, Violation]]:
+    """A mission that also fails without the bug proves nothing, so it doesn't count."""
+    name, seed = job
+    violation = fly_with_bug(BUGS_BY_NAME[name], seed)
+    if violation and fly(make_plan(seed)) is None:
+        return seed, violation
+    return None
 
-    A mission that also fails without the bug proves nothing, so it doesn't count.
-    """
-    for seed in range(1, missions + 1):
-        violation = fly_with_bug(bug, seed)
-        if violation and fly(make_plan(seed)) is None:
-            return seed, violation
+
+def hunt(bug: PlantedBug, missions: int, pool, batch: int) -> Optional[tuple[int, Violation]]:
+    """Return the first mission that catches the bug, or None if they all miss it."""
+    for first in range(1, missions + 1, batch):
+        seeds = range(first, min(first + batch, missions + 1))
+        for caught in pool.map(_catch, [(bug.name, seed) for seed in seeds]):
+            if caught:
+                return caught
     return None
 
 
@@ -138,15 +158,18 @@ def main() -> None:
     args = parser.parse_args()
 
     bugs = [bug for bug in BUGS if args.only in (None, bug.name)]
+    workers = os.cpu_count() or 1
     caught = 0
-    for bug in bugs:
-        found = hunt(bug, args.missions)
-        if found:
-            caught += 1
-            seed, violation = found
-            print(f"caught  {bug.name}: mission {seed}, {violation.rule} ({violation.details})")
-        else:
-            print(f"MISSED  {bug.name}: {args.missions} missions, nothing noticed", flush=True)
+    with Pool(workers) as pool:
+        for bug in bugs:
+            found = hunt(bug, args.missions, pool, batch=workers * 4)
+            if found:
+                caught += 1
+                seed, violation = found
+                result = f"mission {seed}, {violation.rule} ({violation.details})"
+                print(f"caught  {bug.name}: {result}", flush=True)
+            else:
+                print(f"MISSED  {bug.name}: {args.missions} missions, nothing noticed", flush=True)
     print(f"{caught} of {len(bugs)} planted bugs caught")
 
 

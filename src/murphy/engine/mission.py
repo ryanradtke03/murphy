@@ -4,9 +4,9 @@ import random
 from dataclasses import dataclass, field
 from typing import Optional
 
-from murphy.flight.brain import Brain, Readings
+from murphy.flight.brain import Brain, Readings, Storage
 from murphy.ground.station import GroundStation
-from murphy.link.commands import Action, Result
+from murphy.link.commands import Action
 from murphy.link.memory import MemoryLink
 from murphy.link.telemetry import Mode
 from murphy.sim.body import Body
@@ -42,8 +42,8 @@ class Mission:
         self.temperature_a = Sensor(noise=0.3, rng=rng)  # degrees C
         self.temperature_b = Sensor(noise=0.3, rng=rng)
         self.solar = Sensor(noise=0.05, rng=rng)  # watts
-        self.saved_answers: dict[int, Result] = {}  # storage that survives a reboot
-        self.brain = Brain(self.saved_answers)
+        self.storage = Storage()  # survives a reboot
+        self.brain = Brain(self.storage)
         self.uplink = MemoryLink()
         self.downlink = MemoryLink()
         self.ground = GroundStation(self.uplink, self.downlink, start_time)
@@ -62,7 +62,7 @@ class Mission:
 
     def reboot(self) -> None:
         """Restart the flight software. The body carries on as it was."""
-        self.brain = Brain(self.saved_answers)
+        self.brain = Brain(self.storage)
         self._reboot_seconds_left = REBOOT_SECONDS
 
     def cut_power_during_next_command(self) -> None:
