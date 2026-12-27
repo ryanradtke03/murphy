@@ -6,6 +6,7 @@ Add --battery 15 to start low, or --stick-battery-at 1800 to break a sensor.
 
 import argparse
 import random
+from typing import Optional
 
 from murphy.flight.brain import Brain, Readings
 from murphy.link.telemetry import Telemetry
@@ -17,7 +18,7 @@ from murphy.sim.world import ORBIT_SECONDS, World
 def fly_orbit(
     seed: int,
     battery_percent: float = 100.0,
-    stick_battery_at: int | None = None,
+    stick_battery_at: Optional[int] = None,
 ) -> list[Telemetry]:
     """Return one telemetry report per second. Same inputs, same reports.
 
