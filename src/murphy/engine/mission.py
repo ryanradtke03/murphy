@@ -4,7 +4,7 @@ import random
 
 from murphy.flight.brain import Brain, Readings
 from murphy.ground.station import GroundStation
-from murphy.link.commands import Action
+from murphy.link.commands import Action, Result
 from murphy.link.memory import MemoryLink
 from murphy.sim.body import Body
 from murphy.sim.sensor import Sensor
@@ -25,23 +25,31 @@ class Mission:
         self.temperature_a = Sensor(noise=0.3, rng=rng)  # degrees C
         self.temperature_b = Sensor(noise=0.3, rng=rng)
         self.solar = Sensor(noise=0.05, rng=rng)  # watts
-        self.brain = Brain()
+        self.saved_answers: dict[int, Result] = {}  # storage that survives a reboot
+        self.brain = Brain(self.saved_answers)
         self.uplink = MemoryLink()
         self.downlink = MemoryLink()
         self.ground = GroundStation(self.uplink, self.downlink)
         self._reboot_seconds_left = 0
+        self._cut_power = False
 
     def tick(self) -> None:
         """Move everything forward by one second."""
         self.body.tick(1, self.world.in_sun)
         self.world.tick(1)
+        self.uplink.tick(1)
+        self.downlink.tick(1)
         self._tick_satellite()
-        self.ground.tick()
+        self.ground.tick(self.world.time)
 
     def reboot(self) -> None:
         """Restart the flight software. The body carries on as it was."""
-        self.brain = Brain()
+        self.brain = Brain(self.saved_answers)
         self._reboot_seconds_left = REBOOT_SECONDS
+
+    def cut_power_during_next_command(self) -> None:
+        """Reboot at the worst moment: the command is saved, but hasn't run yet."""
+        self._cut_power = True
 
     def _tick_satellite(self) -> None:
         readings = self._read_sensors()
@@ -51,6 +59,10 @@ class Mission:
             return  # nobody is listening, so whatever just arrived is lost
 
         output = self.brain.tick(self.world.time, readings, received)
+        if self._cut_power and output.actions:
+            self._cut_power = False
+            self.reboot()
+            return
         for packet in output.packets:
             self.downlink.send(packet)
         for action in output.actions:

@@ -5,7 +5,7 @@ It never changes the body either, only asks for actions.
 """
 
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Optional, Sequence
 
 from murphy.link.commands import Action, Command, Reply, Result
 from murphy.link.packets import decode, encode
@@ -44,12 +44,18 @@ class Output:
 
 
 class Brain:
-    """A reboot is a new Brain: anything held in here is forgotten."""
+    """A reboot is a new Brain: anything held in here is forgotten.
 
-    def __init__(self) -> None:
+    Except saved_answers, which stands for storage that survives a reboot. It
+    holds the answer to give if a command shows up again after one.
+    """
+
+    def __init__(self, saved_answers: dict[int, Result]) -> None:
         self.mode = Mode.NORMAL
         self.sensor_fault = False  # once True, stays True until a reboot
         self._sequence = 0
+        self._saved_answers = saved_answers
+        self._answers: dict[int, Result] = {}  # given since the last reboot
 
     def tick(self, time: int, readings: Readings, received: Sequence[bytes] = ()) -> Output:
         """Take one set of readings and any radio packets, and decide what to do."""
@@ -61,15 +67,36 @@ class Brain:
             command = decode(packet)
             if not isinstance(command, Command):
                 continue  # damaged, or not a command: never act on it
-            result = self._check(command.action)
-            packets.append(encode(Reply(command.id, result)))
-            if result == Result.DONE:
-                actions.append(command.action)
-            if command.action == Action.REBOOT:
+            answer = self._answer_if_seen(command.id)
+            if answer is None:
+                answer = self._decide(command)
+                if answer == Result.DONE:
+                    actions.append(command.action)
+            packets.append(encode(Reply(command.id, answer)))
+            if Action.REBOOT in actions:
                 break  # going down now, so anything after this is lost
 
         packets.append(encode(self._report(time, readings)))
         return Output(actions, packets)
+
+    def _answer_if_seen(self, command_id: int) -> Optional[Result]:
+        """The answer for a repeat, or None if this command is new."""
+        if command_id in self._answers:
+            return self._answers[command_id]
+        return self._saved_answers.get(command_id)
+
+    def _decide(self, command: Command) -> Result:
+        """Settle a new command, and save its ID before anything is run.
+
+        A reboot between saving and running means it never runs. The other order
+        could run it twice, and a second thruster burn can't be undone.
+        """
+        answer = self._check(command.action)
+        self._saved_answers[command.id] = (
+            Result.MAYBE_DONE if answer == Result.DONE else answer
+        )
+        self._answers[command.id] = answer
+        return answer
 
     def _check(self, action: Action) -> Result:
         """Safe mode only allows a reboot, which is also the way out of a sensor fault."""

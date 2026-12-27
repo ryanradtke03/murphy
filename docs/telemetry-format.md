@@ -38,7 +38,7 @@ Both sensors of each pair are sent, so the ground can see when they disagree. Th
 
 | Field | Type | Size | Values |
 |---|---|---|---|
-| Command ID | uint32 | 4 | chosen by the ground |
+| Command ID | uint32 | 4 | chosen by the ground, and the same on every retry |
 | Action | uint8 | 1 | 1 take photo, 2 fire thruster, 3 reboot |
 
 ## Reply (12 bytes, down)
@@ -48,6 +48,12 @@ Both sensors of each pair are sent, so the ground can see when they disagree. Th
 | Field | Type | Size | Values |
 |---|---|---|---|
 | Command ID | uint32 | 4 | the command being answered |
-| Result | uint8 | 1 | 0 done, 1 refused |
+| Result | uint8 | 1 | 0 done, 1 refused, 2 maybe done |
 
 In safe mode the satellite refuses photos and thruster burns. It always accepts a reboot, and it sends the reply before going down.
+
+## Retries
+
+With no reply, the ground sends the same command again every 5 seconds, up to 10 times, always with the same ID. The satellite runs each ID once at most and answers a repeat with the same result as before.
+
+The satellite saves the ID to storage that survives a reboot **before** it runs the command. If the same ID turns up again after a reboot, it answers "maybe done": the command was seen, but the reboot may have hit before it ran. The ground then has to check, and send a new command if it's still needed.

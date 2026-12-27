@@ -13,6 +13,7 @@ class Action(IntEnum):
 class Result(IntEnum):
     DONE = 0
     REFUSED = 1  # understood, but not safe to do right now
+    MAYBE_DONE = 2  # seen before a reboot, so it may not have finished
 
 
 @dataclass(frozen=True)
