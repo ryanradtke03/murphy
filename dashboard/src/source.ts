@@ -52,7 +52,7 @@ export interface Failure {
 export const RECORDINGS = [
   { id: 'stuck-sensor', name: 'Stuck battery sensor' },
   { id: 'low-battery', name: 'Low battery start' },
-  { id: 'normal', name: 'Normal orbit' },
+  { id: 'normal', name: 'Nothing goes wrong' },
 ]
 
 /** Commands can only reach a live satellite, and a recording is not one. */

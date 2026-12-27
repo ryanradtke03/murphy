@@ -20,6 +20,8 @@ It needs Node 22.12 or newer, and `python3` to fly missions.
 - **Telemetry:** real output from the simulator and the flight software. Three missions are saved in
   `public/missions/`. Launching one, or opening one from the results, flies it on the spot.
 - **Alerts:** worked out in the browser from that telemetry alone.
+- **Length:** every mission here goes around twice, 3 hours. Murphy's own test missions last one orbit,
+  so its plans and its results only cover the first.
 - **Results:** missions 1 to 1,000 on each version of the software, saved in `public/results.json`.
 - **Command buttons:** not connected. They add a "not sent" line to the events.
 

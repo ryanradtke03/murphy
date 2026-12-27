@@ -36,7 +36,7 @@ MISSIONS = [
     },
     {
         "id": "normal",
-        "name": "Normal orbit",
+        "name": "Nothing goes wrong",
         "start_at": 1,
         "plan": Plan(7, 100.0, 0, (
             (900, Send(Action.TAKE_PHOTO)),

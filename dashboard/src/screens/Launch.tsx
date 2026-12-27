@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { describeEvent, laneOf, type Lane, type Plan, type PlanEvent } from '../plan'
 import { flyMission, loadPlan, type Mission } from '../source'
-import { ORBIT_SECONDS, SUN_SECONDS, clock } from '../telemetry'
+import { MISSION_SECONDS, ORBIT_SECONDS, SUN_SECONDS, clock } from '../telemetry'
 import { sunSpans } from '../track'
 
 const FIRST_SEED = 7
@@ -34,7 +34,7 @@ const CHOICES: Omit<PlanEvent, 'at'>[] = [
   { do: 'cut_power' },
 ]
 
-const percent = (seconds: number) => `${(100 * seconds) / ORBIT_SECONDS}%`
+const percent = (seconds: number) => `${(100 * seconds) / MISSION_SECONDS}%`
 
 export function Launch({ onLaunched }: { onLaunched: (mission: Mission) => void }) {
   const [seed, setSeed] = useState(String(FIRST_SEED))
@@ -93,7 +93,7 @@ export function Launch({ onLaunched }: { onLaunched: (mission: Mission) => void 
     setEdited(true)
   }
   const at = Math.round(Number(minute) * 60)
-  const canAdd = minute !== '' && at >= 0 && at < ORBIT_SECONDS
+  const canAdd = minute !== '' && at >= 0 && at < MISSION_SECONDS
   const add = (e: React.FormEvent) => {
     e.preventDefault()
     // The sort keeps the order of events in the same second, so new trouble can't jump the queue.
@@ -114,7 +114,7 @@ export function Launch({ onLaunched }: { onLaunched: (mission: Mission) => void 
             <input id="seed" type="number" min="1" max={HIGHEST_SEED} value={seed} onChange={(e) => pickSeed(e.target.value)} />
             <button className="button" onClick={() => pickSeed(String(1 + Math.floor(Math.random() * 1000)))}>Pick at random</button>
           </div>
-          <p>Murphy turns the number into a plan. The same number always gives the same mission.</p>
+          <p>Murphy turns the number into a plan for the first orbit. The same number always gives the same mission.</p>
         </div>
         <div>
           <div className="amount">
@@ -140,7 +140,7 @@ export function Launch({ onLaunched }: { onLaunched: (mission: Mission) => void 
           {error && <p role="alert">{error}</p>}
           {count === null ? (
             <>
-              <p>One orbit, 90 minutes. {commands} {commands === 1 ? 'command' : 'commands'}, {plan.events.length - commands} things going wrong.</p>
+              <p>Two orbits, 3 hours. {commands} {commands === 1 ? 'command' : 'commands'}, {plan.events.length - commands} things going wrong.</p>
               <button className="main-button" onClick={() => setCount(COUNTDOWN)}>Launch mission</button>
             </>
           ) : (
@@ -161,7 +161,7 @@ export function Launch({ onLaunched }: { onLaunched: (mission: Mission) => void 
           <div>
             <span>Sunlight</span>
             <div className="sunlight">
-              {sunSpans(plan.start, ORBIT_SECONDS).map((span) => (
+              {sunSpans(plan.start, MISSION_SECONDS).map((span) => (
                 <i key={span.from} className={span.kind} style={{ left: percent(span.from), width: percent(span.to - span.from) }} />
               ))}
             </div>
@@ -178,7 +178,7 @@ export function Launch({ onLaunched }: { onLaunched: (mission: Mission) => void 
           ))}
           <div className="hours">
             <span />
-            <div>{[0, 1800, 3600, 5400].map((time) => <small key={time} style={{ left: percent(time) }}>{clock(time).slice(0, 5)}</small>)}</div>
+            <div>{[0, 3600, 7200, 10800].map((time) => <small key={time} style={{ left: percent(time) }}>{clock(time).slice(0, 5)}</small>)}</div>
           </div>
         </div>
         <form onSubmit={add}>
@@ -190,7 +190,7 @@ export function Launch({ onLaunched }: { onLaunched: (mission: Mission) => void 
           </label>
           <label>
             <span>At minute</span>
-            <input type="number" min="0" max="89" step="any" value={minute} onChange={(e) => setMinute(e.target.value)} />
+            <input type="number" min="0" max="179" step="any" value={minute} onChange={(e) => setMinute(e.target.value)} />
           </label>
           <button className="button" disabled={!canAdd}>Add to plan</button>
         </form>
@@ -212,7 +212,7 @@ export function Launch({ onLaunched }: { onLaunched: (mission: Mission) => void 
               ))}
             </tbody>
           </table>
-          {plan.events.length === 0 && <p className="empty">Nothing planned. The satellite will just fly one quiet orbit.</p>}
+          {plan.events.length === 0 && <p className="empty">Nothing planned. The satellite will just fly two quiet orbits.</p>}
         </div>
       </section>
     </main>

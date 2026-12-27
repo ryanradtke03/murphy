@@ -14,7 +14,6 @@ from unittest.mock import patch
 
 from murphy.engine.mission import Mission
 from murphy.engine.plan import (
-    MISSION_SECONDS,
     BreakLink,
     CutPower,
     Event,
@@ -31,6 +30,9 @@ from murphy.link.commands import Action
 from murphy.link.memory import Fault, Kind
 from murphy.sim.world import ORBIT_SECONDS
 
+# Murphy's own missions last one orbit. The dashboard flies on for a second one, and nothing
+# in the first changes, so the results screen and docs/bug-log.md still match.
+FLIGHT_SECONDS = 2 * ORBIT_SECONDS
 SENSORS = ["battery_a", "battery_b", "temperature_a", "temperature_b"]
 MOST_EVENTS = 200
 
@@ -52,7 +54,7 @@ def event_to_json(second: int, event: Event) -> dict:
 
 def event_from_json(data: dict) -> tuple[int, Event]:
     second, do, what = int(data["at"]), data["do"], data.get("what")
-    if not 0 <= second < MISSION_SECONDS:
+    if not 0 <= second < FLIGHT_SECONDS:
         raise ValueError(f"no such second: {second}")
     if do == "send":
         return second, Send(Action[what.upper()])
@@ -104,9 +106,9 @@ def _record(plan: Plan) -> dict:
     commands: dict[int, dict] = {}  # by command ID
     waiting = list(reversed(plan.events))
     broken = None
-    duration = MISSION_SECONDS
+    duration = FLIGHT_SECONDS
 
-    for second in range(MISSION_SECONDS):
+    for second in range(FLIGHT_SECONDS):
         while waiting and waiting[-1][0] <= second:
             waiting.pop()[1].apply(mission)
         for command_id, sent in ground.sent.items():

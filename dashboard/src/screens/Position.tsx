@@ -40,8 +40,7 @@ export function Position({ mission, playback }: { mission: Mission; playback: Pl
   const suns = useMemo(() => sunSpans(start, duration + ORBIT_SECONDS), [start, duration])
   const modes = useMemo(() => modeSpans(mission.reports, duration), [mission, duration])
   const events = useMemo(() => missionEvents(mission), [mission])
-  const passes = useMemo(() => findPasses(LOS_ANGELES, start, end + ORBIT_SECONDS), [start, end])
-  const nextOrbit = useMemo(() => groundTrack(end, end + ORBIT_SECONDS), [end])
+  const passes = useMemo(() => findPasses(LOS_ANGELES, start, end), [start, end])
 
   const here = placeAt(inOrbit)
   const sun = suns.findLast((span) => span.from <= time)!
@@ -49,7 +48,7 @@ export function Position({ mission, playback }: { mission: Mission; playback: Pl
   const pass = passes.find((candidate) => candidate.to >= inOrbit)
   const inRange = pass !== undefined && pass.from <= inOrbit
   const passNote = !pass
-    ? 'No more passes this orbit'
+    ? 'No more passes this mission'
     : inRange
       ? `Leaves in ${shortClock(pass.to - inOrbit)}`
       : `Next pass in ${shortClock(pass.from - inOrbit)}`
@@ -62,7 +61,6 @@ export function Position({ mission, playback }: { mission: Mission; playback: Pl
             <path className="land" d={LAND} />
             <path className="lines" d={GRID} />
             <path className="dark" d={nightOutline(inOrbit)} />
-            <path className="next" d={nextOrbit} />
             <path className="rest" d={groundTrack(inOrbit, end)} />
             <path className="done" d={groundTrack(start, inOrbit)} />
             <path className="reach" d={reachOutline(here)} />
@@ -89,8 +87,7 @@ export function Position({ mission, playback }: { mission: Mission; playback: Pl
         </div>
         <div className="key">
           <span><i className="done" />Flown</span>
-          <span><i className="rest" />Rest of this orbit</span>
-          <span><i className="next" />Next orbit</span>
+          <span><i className="rest" />Still to fly</span>
           <span><i className="reach" />Ground it can reach by radio</span>
           <span><i className="dark" />Night</span>
         </div>

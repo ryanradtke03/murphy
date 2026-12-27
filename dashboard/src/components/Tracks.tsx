@@ -3,6 +3,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   BATTERY_GAP_LIMIT_MV,
+  MISSION_SECONDS,
+  ORBIT_SECONDS,
   battery,
   batteryA,
   batteryB,
@@ -75,9 +77,10 @@ const ZOOMS = [
   { value: 300, text: '5 min' },
   { value: 900, text: '15 min' },
   { value: 1800, text: '30 min' },
-  { value: 5400, text: 'Full orbit' },
+  { value: ORBIT_SECONDS, text: 'One orbit' },
+  { value: MISSION_SECONDS, text: 'Both' },
 ]
-const TICK_GAPS = [60, 120, 300, 600, 900, 1800]
+const TICK_GAPS = [60, 120, 300, 600, 900, 1800, 3600]
 const DRAG_STARTS = 4 // pixels
 
 interface Props {
@@ -191,7 +194,7 @@ export function Tracks({ reports, duration, playback, suns, modes, events, pin, 
   const count = (lane: string) => events.filter((event) => event.lane === lane && event.at <= readAt).length
   const shown = (id: string) => !hidden.includes(id)
   const px = (seconds: number) => `${seconds * scale}px`
-  const tickGap = TICK_GAPS.find((gap) => gap * scale >= 90) ?? 1800
+  const tickGap = TICK_GAPS.find((gap) => gap * scale >= 90) ?? 5400
   const ticks = Array.from({ length: Math.ceil(now / tickGap) }, (_, i) => i * tickGap)
   const viewStart = Math.max(0, Math.min(left / scale, now - zoom))
 
