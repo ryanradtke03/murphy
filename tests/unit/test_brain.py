@@ -15,7 +15,8 @@ def mode_after(brain, battery=100.0, battery_b=None, temperature=20.0, temperatu
         temperature_b_c=temperature if temperature_b is None else temperature_b,
         solar_w=0.0,
     )
-    return brain.tick(time=0, readings=readings).mode
+    brain.tick(time=0, readings=readings)
+    return brain.mode
 
 
 def test_enters_safe_mode_below_20_percent_and_leaves_above_30():

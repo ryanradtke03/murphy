@@ -1,10 +1,14 @@
-"""The flight software: reads the sensors and decides which mode to be in.
+"""The flight software: reads the sensors, picks a mode and obeys commands.
 
 It never sees the true battery level or temperature, only what the sensors say.
+It never changes the body either, only asks for actions.
 """
 
 from dataclasses import dataclass
+from typing import Sequence
 
+from murphy.link.commands import Action, Command, Reply, Result
+from murphy.link.packets import decode, encode
 from murphy.link.telemetry import Mode, Telemetry
 
 # What the flight software believes about its battery.
@@ -31,32 +35,69 @@ class Readings:
     solar_w: float
 
 
+@dataclass(frozen=True)
+class Output:
+    """Everything the brain wants done after one tick."""
+
+    actions: list[Action]  # for the body to carry out
+    packets: list[bytes]  # for the radio to send down
+
+
 class Brain:
+    """A reboot is a new Brain: anything held in here is forgotten."""
+
     def __init__(self) -> None:
         self.mode = Mode.NORMAL
         self.sensor_fault = False  # once True, stays True until a reboot
         self._sequence = 0
 
-    def tick(self, time: int, readings: Readings) -> Telemetry:
-        """Take one set of readings, pick the mode, and report to the ground."""
-        # Trust the lower battery sensor: being too careful is the safe mistake.
-        battery_v = min(readings.battery_a_v, readings.battery_b_v)
+    def tick(self, time: int, readings: Readings, received: Sequence[bytes] = ()) -> Output:
+        """Take one set of readings and any radio packets, and decide what to do."""
+        self._update_mode(readings)
 
-        if self._sensors_disagree(readings):
-            self.sensor_fault = True
-        self.mode = self._choose_mode(_battery_percent(battery_v))
+        actions: list[Action] = []
+        packets: list[bytes] = []
+        for packet in received:
+            command = decode(packet)
+            if not isinstance(command, Command):
+                continue  # damaged, or not a command: never act on it
+            result = self._check(command.action)
+            packets.append(encode(Reply(command.id, result)))
+            if result == Result.DONE:
+                actions.append(command.action)
+            if command.action == Action.REBOOT:
+                break  # going down now, so anything after this is lost
 
+        packets.append(encode(self._report(time, readings)))
+        return Output(actions, packets)
+
+    def _check(self, action: Action) -> Result:
+        """Safe mode only allows a reboot, which is also the way out of a sensor fault."""
+        if self.mode == Mode.SAFE and action != Action.REBOOT:
+            return Result.REFUSED
+        return Result.DONE
+
+    def _report(self, time: int, readings: Readings) -> Telemetry:
         report = Telemetry(
             sequence=self._sequence,
             time=time,
-            battery_mv=round(battery_v * 1000),
+            battery_a_mv=round(readings.battery_a_v * 1000),
+            battery_b_mv=round(readings.battery_b_v * 1000),
             # In shadow, noise can dip below zero, which the packet can't hold.
             solar_mw=max(0, round(readings.solar_w * 1000)),
-            temperature_centi_c=round(readings.temperature_a_c * 100),
+            temperature_a_centi_c=round(readings.temperature_a_c * 100),
+            temperature_b_centi_c=round(readings.temperature_b_c * 100),
             mode=self.mode,
         )
         self._sequence += 1
         return report
+
+    def _update_mode(self, readings: Readings) -> None:
+        # Trust the lower battery sensor: being too careful is the safe mistake.
+        battery_v = min(readings.battery_a_v, readings.battery_b_v)
+        if self._sensors_disagree(readings):
+            self.sensor_fault = True
+        self.mode = self._choose_mode(_battery_percent(battery_v))
 
     def _choose_mode(self, battery_percent: float) -> Mode:
         if self.sensor_fault or battery_percent < ENTER_SAFE_PERCENT:
