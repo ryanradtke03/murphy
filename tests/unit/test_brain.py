@@ -20,7 +20,7 @@ def mode_after(brain, battery=100.0, battery_b=None, temperature=20.0, temperatu
 
 
 def test_enters_safe_mode_below_20_percent_and_leaves_above_30():
-    brain = Brain()
+    brain = Brain({})
 
     assert mode_after(brain, battery=21) == Mode.NORMAL
     assert mode_after(brain, battery=19) == Mode.SAFE
@@ -29,13 +29,13 @@ def test_enters_safe_mode_below_20_percent_and_leaves_above_30():
 
 
 def test_trusts_the_lower_battery_sensor():
-    assert mode_after(Brain(), battery=21, battery_b=19) == Mode.SAFE
-    assert mode_after(Brain(), battery=19, battery_b=21) == Mode.SAFE
+    assert mode_after(Brain({}), battery=21, battery_b=19) == Mode.SAFE
+    assert mode_after(Brain({}), battery=19, battery_b=21) == Mode.SAFE
 
 
 @pytest.mark.parametrize("bad", [{"battery_b": 60}, {"temperature_b": 50.0}])
 def test_disagreeing_sensors_mean_safe_mode_until_a_reboot(bad):
-    brain = Brain()
+    brain = Brain({})
 
     assert mode_after(brain, **bad) == Mode.SAFE
     assert mode_after(brain) == Mode.SAFE  # they agree again, but one is still suspect
