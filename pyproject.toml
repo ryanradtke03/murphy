@@ -1,0 +1,12 @@
+[project]
+name = "murphy"
+version = "0.1.0"
+description = "Flies a simulated satellite through everything that can go wrong."
+requires-python = ">=3.10"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
