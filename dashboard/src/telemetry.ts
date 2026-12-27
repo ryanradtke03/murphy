@@ -15,7 +15,7 @@ export interface Telemetry {
 }
 
 export const ORBIT_SECONDS = 90 * 60
-export const MISSION_SECONDS = 2 * ORBIT_SECONDS // the same as FLIGHT_SECONDS in scripts/record.py
+export const MOST_ORBITS = 2 // the longest mission, the same as in scripts/record.py
 export const SUN_SECONDS = 55 * 60 // sunlight comes first in every orbit, then shadow
 export const BATTERY_GAP_LIMIT_MV = 100 // the same limits the satellite uses
 export const TEMPERATURE_GAP_LIMIT_C = 3

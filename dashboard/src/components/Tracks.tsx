@@ -3,7 +3,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   BATTERY_GAP_LIMIT_MV,
-  MISSION_SECONDS,
   ORBIT_SECONDS,
   battery,
   batteryA,
@@ -78,7 +77,6 @@ const ZOOMS = [
   { value: 900, text: '15 min' },
   { value: 1800, text: '30 min' },
   { value: ORBIT_SECONDS, text: 'One orbit' },
-  { value: MISSION_SECONDS, text: 'Both' },
 ]
 const TICK_GAPS = [60, 120, 300, 600, 900, 1800, 3600]
 const DRAG_STARTS = 4 // pixels
@@ -233,7 +231,7 @@ export function Tracks({ reports, duration, playback, suns, modes, events, pin, 
     <section className="timeline" aria-label="Telemetry timeline">
       <div className="toolbar">
         <h2>Timeline</h2>
-        <Choice label="Time shown" options={ZOOMS} value={zoom} onPick={pickZoom} />
+        <Choice label="Time shown" options={duration > ORBIT_SECONDS ? [...ZOOMS, { value: duration, text: 'Both' }] : ZOOMS} value={zoom} onPick={pickZoom} />
         <button className="button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
           Tracks, {ROWS.length - hidden.length} of {ROWS.length}
         </button>

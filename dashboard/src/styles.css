@@ -219,6 +219,7 @@ tbody tr { border-top: 1px solid var(--line); }
 .setup p { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--soft); }
 .seed { display: flex; gap: 8px; margin: 8px 0; }
 .seed input { flex: 1; font-size: 18px; }
+.setup .length { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .amount { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .amount b { font-size: 22px; font-weight: 400; }
 .setup .go { margin-top: auto; padding-block: 18px 20px; }

@@ -2,7 +2,7 @@
 // knows the data is a recording. The live backend (step 8) replaces what's in here.
 
 import type { Plan, PlanEvent } from './plan'
-import type { Telemetry } from './telemetry'
+import { MOST_ORBITS, type Telemetry } from './telemetry'
 
 export interface Mission {
   id: string
@@ -101,9 +101,14 @@ export const loadResults = (): Promise<Results> => getFile('results.json')
 /** Murphy's own plan for a mission number. */
 export const loadPlan = (seed: number): Promise<Plan> => askSimulator({ plan: seed })
 
-/** Fly a plan now, optionally on flight software with a planted bug. */
-export async function flyMission(plan: Plan, name: string, bug?: string | null): Promise<Mission> {
-  const { telemetry, ...rest } = await askSimulator({ fly: plan, ...(bug && { bug }) })
+interface FlightOptions {
+  orbits?: number
+  bug?: string | null // a planted bug to put in the flight software
+}
+
+/** Fly a plan now. */
+export async function flyMission(plan: Plan, name: string, { orbits = MOST_ORBITS, bug }: FlightOptions = {}): Promise<Mission> {
+  const { telemetry, ...rest } = await askSimulator({ fly: plan, orbits, ...(bug && { bug }) })
   const reports = toReports(telemetry)
   if (reports.length === 0) throw new Error('No telemetry came down in that mission, so there is nothing to show.')
   // Open a mission that went wrong just before it does. Open any other at the start.

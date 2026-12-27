@@ -187,7 +187,7 @@ function FailureDetails({ data, version, selected, onSelect, onOpen }: FailurePr
     try {
       const plan = await loadPlan(failure.seed)
       const name = version.bug ? `Mission ${failure.seed}, planted bug` : `Mission ${failure.seed}`
-      onOpen(await flyMission(plan, name, version.bug))
+      onOpen(await flyMission(plan, name, { bug: version.bug }))
     } catch (reason) {
       setError((reason as Error).message)
       setOpening(false)

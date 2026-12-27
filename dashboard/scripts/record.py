@@ -2,7 +2,8 @@
 
 The dashboard's dev server runs this file: a JSON request comes in on stdin and the
 answer goes out on stdout. {"plan": 42} asks for Murphy's plan for mission 42.
-{"fly": {...a plan...}, "bug": "one-id"} flies one. "bug" can be left out.
+{"fly": {...a plan...}, "orbits": 1, "bug": "one-id"} flies one. "orbits" is 1 or 2, and
+2 if left out. "bug" can be left out too.
 """
 
 import json
@@ -30,9 +31,9 @@ from murphy.link.commands import Action
 from murphy.link.memory import Fault, Kind
 from murphy.sim.world import ORBIT_SECONDS
 
-# Murphy's own missions last one orbit. The dashboard flies on for a second one, and nothing
+# Murphy's own missions last one orbit. The dashboard can fly on for a second one, and nothing
 # in the first changes, so the results screen and docs/bug-log.md still match.
-FLIGHT_SECONDS = 2 * ORBIT_SECONDS
+MOST_ORBITS = 2
 SENSORS = ["battery_a", "battery_b", "temperature_a", "temperature_b"]
 MOST_EVENTS = 200
 
@@ -54,7 +55,7 @@ def event_to_json(second: int, event: Event) -> dict:
 
 def event_from_json(data: dict) -> tuple[int, Event]:
     second, do, what = int(data["at"]), data["do"], data.get("what")
-    if not 0 <= second < FLIGHT_SECONDS:
+    if not 0 <= second < MOST_ORBITS * ORBIT_SECONDS:
         raise ValueError(f"no such second: {second}")
     if do == "send":
         return second, Send(Action[what.upper()])
@@ -90,25 +91,26 @@ def plan_from_json(data: dict) -> Plan:
     return Plan(int(data["seed"]), battery, start, tuple(events))
 
 
-def record(plan: Plan, bug_name: Optional[str] = None) -> dict:
+def record(plan: Plan, bug_name: Optional[str] = None, orbits: int = MOST_ORBITS) -> dict:
     """Fly a whole plan, on flight software with a planted bug if one is named."""
+    if orbits not in range(1, MOST_ORBITS + 1):
+        raise ValueError(f"a mission can't last {orbits} orbits")
     changes = () if bug_name is None else next(b.changes for b in BUGS if b.name == bug_name)
     with ExitStack() as stack:
         for where, attribute, broken in changes:
             stack.enter_context(patch.object(where, attribute, broken))
-        return _record(plan)
+        return _record(plan, orbits * ORBIT_SECONDS)
 
 
-def _record(plan: Plan) -> dict:
+def _record(plan: Plan, duration: int) -> dict:
     mission = Mission(plan.seed, plan.battery_percent, plan.start_time)
     ground = mission.ground
     referee = Referee(mission)
     commands: dict[int, dict] = {}  # by command ID
     waiting = list(reversed(plan.events))
     broken = None
-    duration = FLIGHT_SECONDS
 
-    for second in range(FLIGHT_SECONDS):
+    for second in range(duration):
         while waiting and waiting[-1][0] <= second:
             waiting.pop()[1].apply(mission)
         for command_id, sent in ground.sent.items():
@@ -154,7 +156,7 @@ def main() -> None:
     if "plan" in request:
         answer = plan_to_json(make_plan(int(request["plan"])))
     else:
-        answer = record(plan_from_json(request["fly"]), request.get("bug"))
+        answer = record(plan_from_json(request["fly"]), request.get("bug"), request.get("orbits", MOST_ORBITS))
     json.dump(answer, sys.stdout, separators=(",", ":"))
 
 
